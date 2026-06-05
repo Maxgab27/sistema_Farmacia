@@ -1,0 +1,20 @@
+<?php
+namespace App\Http\Controllers;
+use App\Models\Cita;
+use Illuminate\Http\Request;
+
+class CitaController extends Controller {
+    public function index() { $citas = Cita::all(); return view('citas.index', compact('citas')); }
+    public function create() { return view('citas.create'); }
+    public function store(Request $request) {
+        Cita::create($request->validate(['fecha' => 'required', 'motivo' => 'required', 'paciente_id' => 'required', 'medico_id' => 'required', 'estado' => 'required', 'observaciones' => 'required', 'sala' => 'required']));
+        return redirect()->route('citas.index');
+    }
+    public function show(Cita $cita) { return view('citas.show', compact('cita')); }
+    public function edit(Cita $cita) { return view('citas.edit', compact('cita')); }
+    public function update(Request $request, Cita $cita) {
+        $cita->update($request->validate(['fecha' => 'required', 'motivo' => 'required', 'paciente_id' => 'required', 'medico_id' => 'required', 'estado' => 'required', 'observaciones' => 'required', 'sala' => 'required']));
+        return redirect()->route('citas.index');
+    }
+    public function destroy(Cita $cita) { $cita->delete(); return redirect()->route('citas.index'); }
+}

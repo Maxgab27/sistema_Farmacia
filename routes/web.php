@@ -17,6 +17,14 @@ Route::get('/', function () {
 
 Auth::routes();
 
+// --- RUTA DE PRUEBA TEMPORAL ---
+Route::get('/test-env', function () {
+    dd(
+        env('APP_NAME'),
+        env('GITHUB_CLIENT_ID')
+    );
+});
+
 // --- RUTAS DE SOCIALITE (GOOGLE) ---
 Route::get('/login/google', [LoginController::class, 'redirectToGoogle'])->name('login.google');
 Route::get('/login/google/callback', [LoginController::class, 'handleGoogleCallback']);

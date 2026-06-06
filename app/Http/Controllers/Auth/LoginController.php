@@ -4,26 +4,18 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
-use Laravel\Socialite\Facades\Socialite; 
+use Laravel\Socialite\Facades\Socialite;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Http\Request; 
 
 class LoginController extends Controller
 {
     use AuthenticatesUsers;
 
+    /**
+     * Redirección después del login.
+     */
     protected $redirectTo = '/home';
-
-    // Función auxiliar para obtener la configuración de GitHub
-    private function getGithubConfig()
-    {
-        return [
-            'client_id' => 'Ov23liHw1W7S8fQbDYoa',
-            'client_secret' => '0a1256403a841aeafcc2dd4ecba0e643fd557fac',
-            'redirect' => 'http://127.0.0.1:8000/login/github/callback',
-        ];
-    }
 
     public function __construct()
     {
@@ -31,42 +23,77 @@ class LoginController extends Controller
         $this->middleware('auth')->only('logout');
     }
 
-    // --- MÉTODOS PARA GOOGLE ---
+    /*
+    |--------------------------------------------------------------------------
+    | GOOGLE
+    |--------------------------------------------------------------------------
+    */
 
     public function redirectToGoogle()
     {
         return Socialite::driver('google')->redirect();
     }
 
-    public function handleGoogleCallback(Request $request)
+    public function handleGoogleCallback()
     {
-        $googleUser = Socialite::driver('google')->stateless()->user();
-        $user = User::updateOrCreate(['email' => $googleUser->getEmail()], [
-            'name' => $googleUser->getName(),
-            'password' => bcrypt('password_google'),
-        ]);
+        $googleUser = Socialite::driver('google')
+            ->stateless()
+            ->user();
+
+        $user = User::updateOrCreate(
+            [
+                'email' => $googleUser->getEmail(),
+            ],
+            [
+                'name' => $googleUser->getName(),
+                'password' => bcrypt('google_user'),
+            ]
+        );
+
         Auth::login($user);
+
         return redirect($this->redirectTo);
     }
 
-    // --- MÉTODOS PARA GITHUB ---
+    /*
+    |--------------------------------------------------------------------------
+    | GITHUB
+    |--------------------------------------------------------------------------
+    */
 
     public function redirectToGithub()
     {
-        return Socialite::buildProvider(\Laravel\Socialite\Two\GithubProvider::class, $this->getGithubConfig())->redirect();
+        return Socialite::driver('github')->redirect();
     }
 
-    public function handleGithubCallback(Request $request)
+    public function handleGithubCallback()
     {
-        // Usamos la misma configuración manual aquí también
-        $githubUser = Socialite::buildProvider(\Laravel\Socialite\Two\GithubProvider::class, $this->getGithubConfig())->stateless()->user();
+        $githubUser = Socialite::driver('github')
+            ->stateless()
+            ->user();
 
-        $user = User::updateOrCreate(['email' => $githubUser->getEmail()], [
-            'name' => $githubUser->getName() ?? $githubUser->getNickname(),
-            'password' => bcrypt('password_github'),
-        ]);
+        $email = $githubUser->getEmail();
+
+        if (!$email) {
+            return redirect('/login')
+                ->with('error', 'GitHub no proporcionó un correo electrónico.');
+        }
+
+        $user = User::updateOrCreate(
+            [
+                'email' => $email,
+            ],
+            [
+                'name' => $githubUser->getName()
+                    ?? $githubUser->getNickname()
+                    ?? 'Usuario GitHub',
+
+                'password' => bcrypt('github_user'),
+            ]
+        );
 
         Auth::login($user);
+
         return redirect($this->redirectTo);
     }
 }
